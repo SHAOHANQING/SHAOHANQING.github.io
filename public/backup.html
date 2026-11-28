@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0033A0">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png">
+  <title>慎独 · 数据备份</title>
+  <style>
+    body{margin:0;background:#f5f7fb;color:#182230;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}.wrap{max-width:560px;margin:0 auto;padding:40px 20px}.card{background:white;border-radius:18px;padding:24px;box-shadow:0 8px 30px #16325c12}h1{margin:0 0 8px;font-size:26px}p{line-height:1.7;color:#5c6675}.row{display:grid;gap:12px;margin-top:24px}button,a.button{border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:650;text-align:center;text-decoration:none;cursor:pointer}.primary{background:#0033a0;color:white}.secondary{background:#edf2ff;color:#0033a0}.danger{background:#fff0f0;color:#b42318}.note{font-size:14px;background:#fff8e8;color:#855a13;padding:12px;border-radius:10px}#status{min-height:24px;color:#0033a0;font-weight:600}a.back{display:inline-block;margin-top:20px;color:#0033a0;text-decoration:none}
+  </style>
+</head>
+<body><main class="wrap"><section class="card">
+  <h1>慎独 · 数据备份</h1>
+  <p>数据保存在当前浏览器。建议每周导出一次备份；换手机、清理浏览器数据或卸载 PWA 前必须先备份。</p>
+  <div class="row">
+    <button class="primary" id="export">导出全部数据</button>
+    <button class="secondary" id="import">导入备份文件</button>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </div>
+  <p id="status" role="status"></p>
+  <p class="note">导入会替换当前浏览器中的全部慎独数据，请先导出当前数据再操作。</p>
+  <a class="back" href="/app.html">← 返回慎独</a>
+</section></main>
+<script>
+const statusEl = document.getElementById('status');
+async function ready() {
+  if (!('serviceWorker' in navigator)) throw new Error('当前浏览器不支持本地数据功能');
+  await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) await new Promise(resolve => {
+    const timer = setTimeout(resolve, 3000);
+    navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
+}
+document.getElementById('export').onclick = async () => {
+  try {
+    statusEl.textContent = '正在导出…'; await ready();
+    const response = await fetch('/api/export');
+    if (!response.ok) throw new Error('导出失败');
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `慎独备份-${new Date().toISOString().slice(0,10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    statusEl.textContent = '备份文件已生成，请保存到安全位置。';
+  } catch (e) { statusEl.textContent = e.message; }
+};
+document.getElementById('import').onclick = () => document.getElementById('file').click();
+document.getElementById('file').onchange = async event => {
+  const file = event.target.files[0]; if (!file) return;
+  if (!confirm('导入会替换当前全部数据，确定继续吗？')) { event.target.value = ''; return; }
+  try {
+    statusEl.textContent = '正在导入…'; await ready();
+    const data = JSON.parse(await file.text());
+    const response = await fetch('/api/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    if (!response.ok) throw new Error((await response.json()).error || '导入失败');
+    statusEl.textContent = '导入完成，返回应用后刷新即可。';
+  } catch (e) { statusEl.textContent = e.message || '备份文件无法读取'; }
+  event.target.value = '';
+};
+</script></body></html>
