@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shendu-static-v9';
+const CACHE_NAME = 'shendu-static-v10';
 const PRECACHE_URLS = [
   './', './index.html', './app.html', './manifest.webmanifest',
   './assets/shendu-local-v2.js', './assets/index-DhvLZ3q1.css',
@@ -333,7 +333,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then(response => { if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(c => c.put('./index.html', copy)); } return response; }).catch(() => caches.match('./index.html')));
+    const fallback = url.pathname === '/app.html' ? './app.html' : './index.html';
+    event.respondWith(fetch(request).catch(() => caches.match(fallback)));
     return;
   }
   if (url.pathname.endsWith('.js')) {
