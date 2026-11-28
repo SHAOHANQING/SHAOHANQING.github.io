@@ -1,9 +1,7 @@
-const CACHE_NAME = 'shendu-static-v10';
+const CACHE_NAME = 'shendu-static-v11';
 const PRECACHE_URLS = [
   './', './index.html', './app.html', './manifest.webmanifest',
-  './assets/shendu-local-v2.js', './assets/index-DhvLZ3q1.css',
-  './assets/rolldown-runtime-B0Z9INg1.js', './assets/radix-Bn0LLJaJ.js',
-  './assets/polyfills.js', './icon-192.png', './icon-512.png',
+  './icon-192.png', './icon-512.png',
   './icon-maskable-192.png', './icon-maskable-512.png', './backup.html'
 ];
 
@@ -338,8 +336,8 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (url.pathname.endsWith('.js')) {
-    event.respondWith(fetch(request).then(response => { if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(c => c.put(request, copy)); } return response; }).catch(() => caches.match(request)));
+    event.respondWith(fetch(request).then(async response => { if (response.ok) { const copy = response.clone(); const cache = await caches.open(CACHE_NAME); await cache.put(request, copy); } return response; }).catch(() => caches.match(request)));
     return;
   }
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => { if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(c => c.put(request, copy)); } return response; })));
+  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(async response => { if (response.ok) { const copy = response.clone(); const cache = await caches.open(CACHE_NAME); await cache.put(request, copy); } return response; })));
 });
