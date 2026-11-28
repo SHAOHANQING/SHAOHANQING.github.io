@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: shendu-pwa
+    runtime: static
+    buildCommand: echo "No build required"
+    staticPublishPath: ./public
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /app.html
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /today
+        destination: /index.html
+      - type: rewrite
+        source: /plans
+        destination: /index.html
+      - type: rewrite
+        source: /plans/*
+        destination: /index.html
+      - type: rewrite
+        source: /stats
+        destination: /index.html
+      - type: rewrite
+        source: /calendar
+        destination: /index.html
+      - type: rewrite
+        source: /templates
+        destination: /index.html
+      - type: rewrite
+        source: /templates/*
+        destination: /index.html
+      - type: rewrite
+        source: /settings
+        destination: /index.html
+      - type: rewrite
+        source: /history
+        destination: /index.html
+      - type: rewrite
+        source: /review
+        destination: /index.html
+      - type: rewrite
+        source: /review/*
+        destination: /index.html
+      - type: rewrite
+        source: /bad-habits
+        destination: /index.html
+      - type: rewrite
+        source: /weekly-plan
+        destination: /index.html
